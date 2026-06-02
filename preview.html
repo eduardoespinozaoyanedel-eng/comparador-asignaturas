@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es" style="background:#080c1a;">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Comparador de Asignaturas – Vista Previa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c1a;--card:#0d1224;--border:rgba(255,255,255,.08);
+  --primary:#7c4dff;--accent:#00bcd4;--fg:#e2e8f0;--muted:#64748b;
+  --grad:linear-gradient(135deg,#7c4dff 0%,#00bcd4 100%);
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;}
+.font-display{font-family:'DM Sans',sans-serif;}
+canvas#bg{position:fixed;inset:0;z-index:0;opacity:.35;pointer-events:none;}
+
+/* Header */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(8,12,26,.7);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.header-inner{max-width:1280px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;}
+.logo-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--grad);}
+.logo-box svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.header-title h1{font-size:15px;font-weight:700;font-family:'DM Sans',sans-serif;line-height:1.2;}
+.header-title p{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.btn-ghost{background:transparent;border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;font-size:13px;transition:background .15s;font-family:'Inter',sans-serif;}
+.btn-ghost:hover{background:rgba(255,255,255,.07);color:var(--fg);}
+.btn-ghost svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* Layout */
+.main{position:relative;z-index:10;max-width:1280px;margin:0 auto;padding:32px 24px;}
+
+/* Hero */
+.hero{text-align:center;padding-top:16px;margin-bottom:32px;}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(124,77,255,.12);color:var(--primary);font-size:12px;font-weight:500;margin-bottom:16px;}
+.pill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;}
+h2{font-size:clamp(28px,5vw,42px);font-weight:700;font-family:'DM Sans',sans-serif;line-height:1.15;margin-bottom:12px;}
+.text-grad{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{color:var(--muted);font-size:15px;max-width:480px;margin:0 auto;}
+
+/* Feature cards */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px;}
+@media(max-width:640px){.feat-grid{grid-template-columns:1fr;}}
+.feat-card{
+  background:rgba(13,18,36,.7);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:16px;
+  padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+  transition:box-shadow .3s;
+}
+.feat-card:hover{box-shadow:0 0 30px rgba(124,77,255,.2);}
+.feat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.feat-icon.primary{background:rgba(124,77,255,.12);color:var(--primary);}
+.feat-icon.accent{background:rgba(0,188,212,.12);color:var(--accent);}
+.feat-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.feat-title{font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;}
+.feat-desc{font-size:12px;color:var(--muted);}
+
+/* Upload card */
+.upload-card{
+  background:linear-gradient(180deg,#0f1529 0%,#0b1020 100%);
+  border:1px solid var(--border);border-radius:16px;
+  padding:32px;margin-bottom:32px;
+}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.section-icon{width:32px;height:32px;border-radius:8px;background:rgba(124,77,255,.12);display:flex;align-items:center;justify-content:center;}
+.section-icon svg{width:16px;height:16px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.section-head-text h3{font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;}
+.section-head-text p{font-size:12px;color:var(--muted);}
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;}
+@media(max-width:640px){.upload-grid{grid-template-columns:1fr;}}
+.upload-zone{
+  border:2px dashed var(--border);border-radius:12px;padding:32px 20px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+  cursor:pointer;transition:border-color .2s,background .2s;min-height:150px;justify-content:center;
+}
+.upload-zone.primary:hover{border-color:var(--primary);background:rgba(124,77,255,.05);}
+.upload-zone.accent:hover{border-color:var(--accent);background:rgba(0,188,212,.05);}
+.upload-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:background .2s;}
+.upload-zone.primary .upload-icon{background:rgba(124,77,255,.1);color:var(--primary);}
+.upload-zone.accent .upload-icon{background:rgba(0,188,212,.1);color:var(--accent);}
+.upload-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.upload-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:-4px;}
+.upload-main{font-size:14px;font-weight:500;}
+.upload-sub{font-size:12px;color:var(--muted);}
+.upload-sub span.link{text-decoration:underline;text-underline-offset:2px;}
+.upload-zone.primary .link{color:var(--primary);}
+.upload-zone.accent .link{color:var(--accent);}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+.dot.primary{background:var(--primary);}
+.dot.accent{background:var(--accent);}
+.btn-compare{
+  display:flex;align-items:center;gap:8px;margin:0 auto;
+  padding:12px 32px;border-radius:12px;border:none;cursor:pointer;
+  background:var(--grad);color:#fff;font-size:15px;font-weight:600;
+  font-family:'DM Sans',sans-serif;box-shadow:0 4px 20px rgba(124,77,255,.35);
+  transition:box-shadow .3s,transform .15s;
+}
+.btn-compare:hover{box-shadow:0 6px 30px rgba(124,77,255,.5);transform:translateY(-1px);}
+.btn-compare svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* Results section */
+.results-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px;}
+.results-title{font-size:26px;font-weight:700;font-family:'DM Sans',sans-serif;}
+.results-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+.action-btns{display:flex;gap:8px;}
+.btn-outline{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:10px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);font-size:13px;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;
+}
+.btn-outline:hover{background:rgba(255,255,255,.06);color:var(--fg);}
+.btn-outline svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* Surface cards */
+.surface{background:linear-gradient(180deg,#0f1529 0%,#0b1020 100%);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:24px;}
+.surface-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.surface-body{padding:0;}
+
+/* Summary table */
+table{width:100%;border-collapse:collapse;}
+th{padding:10px 24px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:left;border-bottom:1px solid var(--border);}
+td{padding:10px 24px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);}
+tr:hover td{background:rgba(255,255,255,.02);}
+.th-recent{color:rgba(124,77,255,.8);}
+.th-ancient{color:rgba(0,188,212,.8);}
+.dot-th{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;}
+.dot-th.p{background:var(--primary);}
+.dot-th.a{background:var(--accent);}
+td.differ{color:#facc15;}
+.tag-diff{font-size:10px;font-family:'JetBrains Mono',monospace;background:rgba(250,204,21,.1);color:rgba(250,204,21,.7);padding:1px 6px;border-radius:4px;margin-left:6px;}
+
+/* Validation card */
+.validation-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px;}
+@media(max-width:640px){.validation-grid{grid-template-columns:1fr;}}
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;}
+.gauge-outer{position:relative;width:180px;height:90px;}
+#gaugeChart{position:absolute;top:0;left:0;}
+.gauge-label{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;}
+.gauge-pct{font-size:32px;font-weight:700;font-family:'DM Sans',sans-serif;color:#22c55e;}
+.gauge-text{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.decision-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:12px;font-weight:600;font-size:14px;font-family:'DM Sans',sans-serif;
+  background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.25);
+}
+.decision-badge svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.stats-row{display:flex;gap:24px;text-align:center;}
+.stat-val{font-size:26px;font-weight:700;font-family:'DM Sans',sans-serif;}
+.stat-lbl{font-size:12px;color:var(--muted);}
+.codes-box{background:rgba(255,255,255,.04);border-radius:10px;padding:12px;width:100%;}
+.code-row{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px;}
+.code-row:last-child{margin:0;}
+.code-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.code-sig{font-family:'JetBrains Mono',monospace;font-weight:600;}
+.code-sig.p{color:var(--primary);}
+.code-sig.a{color:var(--accent);}
+.code-name{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.radar-wrap{display:flex;flex-direction:column;gap:12px;}
+.radar-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.radar-legend{display:flex;gap:16px;}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+.leg-line{width:12px;height:2px;border-radius:2px;}
+.just-box{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:8px;}
+.just-title{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.just-text{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* Congruence table */
+.prog-wrap{display:flex;align-items:center;gap:8px;}
+.prog-bg{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;}
+.prog-pct{font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:500;width:30px;text-align:right;flex-shrink:0;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid;}
+.badge.alta{background:rgba(34,197,94,.12);color:#4ade80;border-color:rgba(34,197,94,.25);}
+.badge.media{background:rgba(234,179,8,.12);color:#fbbf24;border-color:rgba(234,179,8,.25);}
+.badge.baja{background:rgba(249,115,22,.12);color:#fb923c;border-color:rgba(249,115,22,.25);}
+.badge.nula{background:rgba(239,68,68,.12);color:#f87171;border-color:rgba(239,68,68,.25);}
+.badge svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.ra-text{font-size:13px;line-height:1.5;}
+.ra-arg{font-size:11px;color:var(--muted);margin-top:6px;border-left:2px solid var(--border);padding-left:8px;line-height:1.5;}
+.row-num{font-size:11px;font-family:'JetBrains Mono',monospace;color:rgba(100,116,139,.4);}
+.dist-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.chip{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500;}
+.chip.alta{background:rgba(34,197,94,.12);color:#4ade80;}
+.chip.media{background:rgba(234,179,8,.12);color:#fbbf24;}
+.chip.baja{background:rgba(249,115,22,.12);color:#fb923c;}
+
+/* Tab switcher */
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:10px;padding:3px;margin-bottom:24px;width:fit-content;}
+.tab{padding:6px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:'Inter',sans-serif;}
+.tab.active{background:rgba(124,77,255,.2);color:var(--primary);}
+
+/* Page selector */
+.page-btns{display:flex;gap:8px;margin-bottom:24px;justify-content:center;}
+.page-btn{padding:8px 16px;border-radius:8px;font-size:13px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;}
+.page-btn.active{background:rgba(124,77,255,.15);border-color:var(--primary);color:var(--primary);}
+
+/* Duplicate alert */
+.dup-alert{
+  background:rgba(234,179,8,.05);border:1px solid rgba(234,179,8,.3);
+  border-radius:12px;padding:14px 16px;
+  display:flex;align-items:center;gap:12px;margin-bottom:16px;
+}
+.dup-icon{width:36px;height:36px;border-radius:8px;background:rgba(234,179,8,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.dup-icon svg{width:18px;height:18px;fill:none;stroke:#eab308;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.dup-title{font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;}
+.dup-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.dup-sub code{font-family:'JetBrains Mono',monospace;color:#facc15;font-weight:600;}
+.btn-dup{margin-left:auto;padding:6px 12px;border-radius:8px;border:1px solid rgba(234,179,8,.3);background:transparent;color:#eab308;font-size:12px;cursor:pointer;white-space:nowrap;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:6px;}
+.btn-dup svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="logo-box">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <div class="header-title">
+        <h1 class="font-display">Comparador de Asignaturas</h1>
+        <p>Análisis con IA · Taxonomía de Bloom</p>
+      </div>
+    </div>
+    <button class="btn-ghost" onclick="toggleHistory()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Historial
+    </button>
+  </div>
+</header>
+
+<!-- PAGE SELECTOR (demo navigation) -->
+<div class="main">
+  <div class="page-btns">
+    <button class="page-btn active" onclick="showPage('upload',this)">📤 Carga de Archivos</button>
+    <button class="page-btn" onclick="showPage('results',this)">📊 Resultados</button>
+    <button class="page-btn" onclick="showPage('loading',this)">⏳ Analizando...</button>
+  </div>
+
+  <!-- ════════════════════════════ UPLOAD PAGE ════════════════════════════ -->
+  <div id="page-upload">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="pill">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Análisis Inteligente de Currículos
+      </div>
+      <h2 class="font-display">
+        Compara Asignaturas con<br>
+        <span class="text-grad">Precisión IA</span>
+      </h2>
+      <p class="hero-sub">Analiza la congruencia entre programas académicos usando la taxonomía de Bloom.</p>
+    </div>
+
+    <!-- Feature cards -->
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon primary">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div class="feat-title font-display">Análisis Documental</div>
+        <div class="feat-desc">Procesa PDF y DOCX automáticamente</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon accent">
+          <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="feat-title font-display">Taxonomía de Bloom</div>
+        <div class="feat-desc">Evalúa niveles cognitivos de cada RA</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon primary">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <div class="feat-title font-display">Resultados Precisos</div>
+        <div class="feat-desc">Porcentajes de congruencia detallados</div>
+      </div>
+    </div>
+
+    <!-- Upload card -->
+    <div class="upload-card">
+      <div class="section-head">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div class="section-head-text">
+          <h3 class="font-display">Cargar Documentos</h3>
+          <p>Suba los programas de asignatura a comparar</p>
+        </div>
+      </div>
+
+      <div class="upload-grid">
+        <!-- Recent -->
+        <div>
+          <p style="font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;margin-bottom:4px;"><span class="dot primary"></span>Asignatura Reciente</p>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;padding-left:16px;">Programa actualizado (base de referencia)</p>
+          <!-- Uploaded state -->
+          <div style="border:1px solid rgba(124,77,255,.3);background:rgba(124,77,255,.05);border-radius:12px;padding:14px;display:flex;align-items:center;gap:10px;">
+            <div style="width:40px;height:40px;border-radius:8px;background:rgba(124,77,255,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Programa_MAT101_2024.pdf</p>
+              <p style="font-size:11px;color:var(--muted);">245.8 KB</p>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+        <!-- Old -->
+        <div>
+          <p style="font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;margin-bottom:4px;"><span class="dot accent"></span>Asignatura Antigua</p>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;padding-left:16px;">Programa anterior a comparar</p>
+          <div class="upload-zone accent" onclick="this.classList.toggle('hover')">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            </div>
+            <div>
+              <p class="upload-main">Arrastra el archivo aquí</p>
+              <p class="upload-sub">o <span class="link">haz click para buscar</span></p>
+              <p class="upload-sub" style="margin-top:4px;">PDF, DOCX · Máx. 20 MB</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duplicate alert -->
+      <div class="dup-alert">
+        <div class="dup-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div>
+          <p class="dup-title font-display">Asignatura ya analizada</p>
+          <p class="dup-sub">La sigla <code>MAT101</code> ya fue revisada anteriormente.</p>
+        </div>
+        <button class="btn-dup">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Ver informe existente
+        </button>
+      </div>
+
+      <div style="display:flex;justify-content:center;padding-top:8px;">
+        <button class="btn-compare">
+          <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          Comparar Asignaturas
+          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════ LOADING PAGE ════════════════════════════ -->
+  <div id="page-loading" style="display:none;">
+    <div class="upload-card" style="text-align:center;padding:64px 32px;">
+      <div style="position:relative;width:80px;height:80px;margin:0 auto 24px;">
+        <div style="position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,.08);"></div>
+        <div id="spin1" style="position:absolute;inset:0;border-radius:50%;border:4px solid transparent;border-top-color:var(--primary);animation:spin 1s linear infinite;"></div>
+        <div id="spin2" style="position:absolute;inset:8px;border-radius:50%;border:4px solid transparent;border-right-color:var(--accent);animation:spin 1.5s linear infinite reverse;"></div>
+        <svg style="position:absolute;inset:0;margin:auto;width:24px;height:24px;animation:pulse 2s ease-in-out infinite;" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+      </div>
+      <h3 class="font-display" style="font-size:20px;font-weight:600;margin-bottom:8px;">Analizando documentos</h3>
+      <p style="color:var(--muted);font-size:14px;">Extrayendo datos y evaluando congruencia con IA...</p>
+      <p style="color:rgba(100,116,139,.6);font-size:12px;margin-top:8px;animation:pulse 3s ease-in-out infinite;">Esto puede tomar hasta 60 segundos</p>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════ RESULTS PAGE ════════════════════════════ -->
+  <div id="page-results" style="display:none;">
+    <!-- Results header -->
+    <div class="results-header">
+      <div>
+        <div class="results-title font-display">
+          <span class="text-grad">MAT101</span>
+          <span style="color:var(--muted);margin:0 8px;">→</span>
+          <span class="text-grad">MAT100</span>
+        </div>
+        <p class="results-sub">Análisis de congruencia curricular</p>
+      </div>
+      <div class="action-btns">
+        <button class="btn-outline">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          PDF
+        </button>
+        <button class="btn-outline">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          CSV
+        </button>
+        <button class="btn-outline">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.69"/></svg>
+          Nueva
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Table -->
+    <div class="surface">
+      <div class="surface-header">
+        <div class="section-icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <div>
+          <div style="font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;">Resumen de Asignaturas</div>
+          <div style="font-size:12px;color:var(--muted);">Información extraída de los programas</div>
+        </div>
+      </div>
+      <div class="surface-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th class="th-recent"><span class="dot-th p"></span>Asignatura Reciente</th>
+              <th class="th-ancient"><span class="dot-th a"></span>Asignatura Antigua</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="color:var(--muted);font-size:12px;">Sigla / Código</td><td>MAT101</td><td>MAT100</td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Nombre de Asignatura</td><td>Matemáticas para Ingeniería I</td><td>Matemáticas Básicas</td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Créditos</td><td>4</td><td class="differ">3 <span class="tag-diff">diferente</span></td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Horas Totales</td><td>64</td><td class="differ">48 <span class="tag-diff">diferente</span></td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Semestre</td><td>1°</td><td>1°</td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Nivel</td><td>Pregrado</td><td>Pregrado</td></tr>
+            <tr><td style="color:var(--muted);font-size:12px;">Cantidad de RA</td><td>5</td><td class="differ">4 <span class="tag-diff">diferente</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Validation Card -->
+    <div class="surface">
+      <div class="validation-grid">
+        <!-- Gauge side -->
+        <div class="gauge-wrap">
+          <div class="gauge-outer">
+            <canvas id="gaugeChart" width="180" height="90"></canvas>
+            <div class="gauge-label">
+              <div class="gauge-pct">78%</div>
+              <div class="gauge-text">Congruencia</div>
+            </div>
+          </div>
+          <div class="decision-badge font-display">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Convalidación VÁLIDA
+          </div>
+          <div class="stats-row">
+            <div><div class="stat-val font-display">5</div><div class="stat-lbl">RA analizados</div></div>
+            <div><div class="stat-val font-display" style="color:#22c55e;">78%</div><div class="stat-lbl">promedio</div></div>
+          </div>
+          <div class="codes-box">
+            <div class="code-row">
+              <div class="code-dot" style="background:var(--primary);"></div>
+              <span class="code-sig p">MAT101</span>
+              <span class="code-name">Matemáticas para Ingeniería I</span>
+            </div>
+            <div class="code-row">
+              <div class="code-dot" style="background:var(--accent);"></div>
+              <span class="code-sig a">MAT100</span>
+              <span class="code-name">Matemáticas Básicas</span>
+            </div>
+          </div>
+        </div>
+        <!-- Radar side -->
+        <div class="radar-wrap">
+          <div class="radar-label">Distribución Taxonomía de Bloom</div>
+          <canvas id="radarChart" style="max-height:220px;"></canvas>
+          <div class="radar-legend">
+            <div class="leg-item"><div class="leg-line" style="background:var(--primary);"></div>Reciente</div>
+            <div class="leg-item"><div class="leg-line" style="background:var(--accent);border-top:2px dashed var(--accent);background:none;"></div>Antigua</div>
+          </div>
+          <div class="just-box">
+            <div class="just-title">Justificación</div>
+            <div class="just-text">La asignatura MAT101 cubre el 78% de los resultados de aprendizaje de MAT100, con alta congruencia en álgebra y cálculo. Se observan diferencias en la profundidad de contenidos aplicados.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Congruence Table -->
+    <div class="surface">
+      <div class="surface-header" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="section-icon" style="background:rgba(0,188,212,.12);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;">Congruencia por Resultado de Aprendizaje</div>
+            <div style="font-size:12px;color:var(--muted);">4 resultados de aprendizaje analizados</div>
+          </div>
+        </div>
+        <div class="dist-chips">
+          <span class="chip alta">2 Alta</span>
+          <span class="chip media">1 Media</span>
+          <span class="chip baja">1 Baja</span>
+          <span style="font-size:11px;color:var(--muted);">· Promedio: 78%</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px;">#</th>
+            <th>Resultado de Aprendizaje</th>
+            <th style="width:140px;">Congruencia</th>
+            <th style="width:110px;">Clasificación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="row-num">01</td>
+            <td>
+              <p class="ra-text">Aplicar operaciones algebraicas fundamentales para resolver ecuaciones lineales y cuadráticas en contextos de ingeniería.</p>
+              <p class="ra-arg">Alineación directa con contenidos de álgebra básica presentes en ambos programas, con igual nivel cognitivo (Aplicar).</p>
+            </td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-bg"><div class="prog-fill" style="width:90%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div></div>
+                <span class="prog-pct" style="color:#4ade80;">90%</span>
+              </div>
+            </td>
+            <td><span class="badge alta"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Alta</span></td>
+          </tr>
+          <tr>
+            <td class="row-num">02</td>
+            <td>
+              <p class="ra-text">Calcular límites, derivadas e integrales de funciones elementales aplicando las reglas básicas del cálculo diferencial.</p>
+              <p class="ra-arg">El programa antiguo incluye cálculo básico pero con menor profundidad que el programa reciente.</p>
+            </td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-bg"><div class="prog-fill" style="width:82%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div></div>
+                <span class="prog-pct" style="color:#4ade80;">82%</span>
+              </div>
+            </td>
+            <td><span class="badge alta"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Alta</span></td>
+          </tr>
+          <tr>
+            <td class="row-num">03</td>
+            <td>
+              <p class="ra-text">Interpretar y representar funciones matemáticas mediante gráficos cartesianos, identificando sus características principales.</p>
+              <p class="ra-arg">Congruencia parcial; el programa reciente profundiza en análisis de funciones más allá del programa anterior.</p>
+            </td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-bg"><div class="prog-fill" style="width:65%;background:linear-gradient(90deg,#eab308,#fbbf24);"></div></div>
+                <span class="prog-pct" style="color:#fbbf24;">65%</span>
+              </div>
+            </td>
+            <td><span class="badge media"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>Media</span></td>
+          </tr>
+          <tr>
+            <td class="row-num">04</td>
+            <td>
+              <p class="ra-text">Resolver sistemas de ecuaciones lineales mediante métodos matriciales (Gauss, Cramer) en problemas aplicados.</p>
+              <p class="ra-arg">El programa antiguo aborda sistemas simples; el reciente introduce álgebra matricial con mayor exigencia cognitiva.</p>
+            </td>
+            <td>
+              <div class="prog-wrap">
+                <div class="prog-bg"><div class="prog-fill" style="width:35%;background:linear-gradient(90deg,#f97316,#fb923c);"></div></div>
+                <span class="prog-pct" style="color:#fb923c;">35%</span>
+              </div>
+            </td>
+            <td><span class="badge baja"><svg viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>Baja</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- end results -->
+
+</div><!-- end main -->
+
+<!-- History sidebar (hidden by default) -->
+<div id="history-drawer" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);" onclick="toggleHistory()">
+  <div style="position:absolute;right:0;top:0;height:100%;width:320px;background:#0d1224;border-left:1px solid var(--border);padding:20px;overflow-y:auto;" onclick="event.stopPropagation()">
+    <h3 style="font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;margin-bottom:16px;">Historial de Comparaciones</h3>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+      <!-- Records -->
+      <div style="padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s;border:1px solid transparent;" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">MAT201 → MAT200</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-left:16px;">
+          <span style="font-size:11px;color:var(--muted);">02 jun 2026, 10:45</span>
+          <span style="font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:600;color:#22c55e;">85%</span>
+        </div>
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s;border:1px solid transparent;" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:#eab308;flex-shrink:0;"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">FIS101 → FIS100</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-left:16px;">
+          <span style="font-size:11px;color:var(--muted);">01 jun 2026, 15:20</span>
+          <span style="font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:600;color:#eab308;">62%</span>
+        </div>
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s;border:1px solid transparent;" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0;"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">QUI101 → QUI050</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-left:16px;">
+          <span style="font-size:11px;color:var(--muted);">30 may 2026, 09:10</span>
+          <span style="font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:600;color:#ef4444;">38%</span>
+        </div>
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s;border:1px solid transparent;" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='transparent'">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">MAT101 → MAT100</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-left:16px;">
+          <span style="font-size:11px;color:var(--muted);">28 may 2026, 14:30</span>
+          <span style="font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:600;color:#22c55e;">78%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+</style>
+
+<script>
+// Canvas background particles
+(function(){
+  const c=document.getElementById('bg');
+  const ctx=c.getContext('2d');
+  let anim,pts=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;}
+  function init(){
+    pts=[];
+    for(let i=0;i<60;i++) pts.push({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5,o:Math.random()*.4+.1});
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(const p of pts){
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>c.width)p.vx*=-1;
+      if(p.y<0||p.y>c.height)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`hsla(263,70%,70%,${p.o})`;ctx.fill();
+    }
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<130){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`hsla(263,70%,70%,${(1-d/130)*.12})`;ctx.lineWidth=.5;ctx.stroke();}
+    }
+    anim=requestAnimationFrame(draw);
+  }
+  resize();init();draw();
+  window.addEventListener('resize',()=>{resize();init();});
+})();
+
+// Page switcher
+function showPage(name,btn){
+  ['upload','results','loading'].forEach(p=>document.getElementById('page-'+p).style.display='none');
+  document.getElementById('page-'+name).style.display='block';
+  document.querySelectorAll('.page-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+
+// History drawer
+function toggleHistory(){
+  const d=document.getElementById('history-drawer');
+  d.style.display=d.style.display==='none'?'block':'none';
+}
+
+// Gauge Chart
+(function(){
+  const ctx=document.getElementById('gaugeChart').getContext('2d');
+  const val=78,rest=100-val;
+  new Chart(ctx,{
+    type:'doughnut',
+    data:{datasets:[{data:[val,rest],backgroundColor:['#22c55e','rgba(255,255,255,.06)'],borderWidth:0,circumference:180,rotation:270}]},
+    options:{cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}},responsive:false,animation:{duration:1200,easing:'easeOutQuart'}}
+  });
+})();
+
+// Radar Chart
+(function(){
+  const ctx=document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels:['Recordar','Comprender','Aplicar','Analizar','Evaluar','Crear'],
+      datasets:[
+        {label:'Reciente',data:[75,85,90,70,60,55],borderColor:'#7c4dff',backgroundColor:'rgba(124,77,255,.2)',borderWidth:2,pointBackgroundColor:'#7c4dff',pointRadius:3},
+        {label:'Antigua', data:[70,75,80,55,45,40],borderColor:'#00bcd4',backgroundColor:'rgba(0,188,212,.12)',borderWidth:2,pointBackgroundColor:'#00bcd4',pointRadius:3,borderDash:[4,2]}
+      ]
+    },
+    options:{
+      scales:{r:{grid:{color:'rgba(255,255,255,.07)'},pointLabels:{color:'rgba(100,116,139,.9)',font:{size:11}},ticks:{display:false},angleLines:{color:'rgba(255,255,255,.05)'}}},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#0d1224',borderColor:'rgba(255,255,255,.1)',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#94a3b8',titleFont:{family:'DM Sans'}}},
+      animation:{duration:1000}
+    }
+  });
+})();
+</script>
+</body>
+</html>
